@@ -11,6 +11,10 @@ class UnitAttendancePolicy < ApplicationPolicy
     manage?
   end
 
+  def bulk_update?
+    manage?
+  end
+
   private
 
   def manage?

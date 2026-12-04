@@ -228,6 +228,11 @@ de:
     formats:
       short: "%d.%m.%Y, %H:%M"
   unit_attendances:
+    bulk_update:
+      none_selected: Bitte mindestens einen Teilnehmer auswählen.
+      updated:
+        one: 1 Teilnahme wurde aktualisiert.
+        other: "%{count} Teilnahmen wurden aktualisiert."
     create:
       created: "%{email} wurde für diese Einheit registriert."
     destroy:
@@ -337,7 +342,10 @@ de:
       register: Registrieren
       register_attendee: Teilnehmer registrieren
       remove: Entfernen
+      select_all: Alle Teilnehmer auswählen
       select_user: Benutzer wählen
+      selected: ausgewählt
+      set_status: 'Status setzen:'
       starts: Beginn
       status:
         past: Vergangen

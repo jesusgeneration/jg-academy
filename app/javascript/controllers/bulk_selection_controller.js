@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Row selection for a bulk action: keeps the "select all" box, the selected
-// count and the submit button in sync with the row checkboxes.
+// count and the submit buttons in sync with the row checkboxes.
 export default class extends Controller {
   static targets = ["item", "all", "count", "submit"]
 
@@ -35,7 +35,7 @@ export default class extends Controller {
     const selected = this.itemTargets.filter((item) => item.checked).length
 
     this.countTarget.textContent = selected
-    this.submitTarget.disabled = selected === 0
+    this.submitTargets.forEach((button) => { button.disabled = selected === 0 })
     this.allTarget.checked = total > 0 && selected === total
     this.allTarget.indeterminate = selected > 0 && selected < total
   }

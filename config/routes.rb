@@ -20,7 +20,9 @@ Rails.application.routes.draw do
   end
 
   resources :units do
-    resources :unit_attendances, only: %i[create update destroy]
+    resources :unit_attendances, only: %i[create update destroy] do
+      patch :bulk_update, on: :collection
+    end
     resources :unit_coverages, only: %i[create destroy]
     member do
       get :inherit_attendances

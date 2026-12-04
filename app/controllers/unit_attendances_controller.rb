@@ -28,6 +28,19 @@ class UnitAttendancesController < BaseController
     redirect_to @unit, notice: t(".destroyed")
   end
 
+  # Sets one status for all selected attendances of this unit: all or nothing.
+  def bulk_update
+    authorize UnitAttendance.new(unit: @unit)
+    status = params[:status].presence_in(UnitAttendance.statuses.keys)
+    attendances = @unit.unit_attendances.where(id: params[:attendance_ids]).to_a
+    return redirect_to(@unit, alert: t(".none_selected")) if status.nil? || attendances.empty?
+
+    UnitAttendance.transaction { attendances.each { |attendance| attendance.update!(status: status) } }
+    redirect_to @unit, notice: t(".updated", count: attendances.size)
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to @unit, alert: e.record.errors.full_messages.to_sentence
+  end
+
   private
 
   def set_unit

@@ -40,7 +40,7 @@
                      data: ({ action: "click->bulk-selection#toggleRow" } if pending) do %>
             <td>
               <% if pending %>
-                <%= check_box_tag "user_ids[]", user.id, false, form: "bulk-confirm-form", class: "checkbox checkbox-sm", aria: { label: user.email },
+                <%= check_box_tag "user_ids[]", user.id, false, id: "user_ids_#{user.id}", form: "bulk-confirm-form", class: "checkbox checkbox-sm", aria: { label: user.email },
                       data: { bulk_selection_target: "item", action: "bulk-selection#update" } %>
               <% end %>
             </td>
