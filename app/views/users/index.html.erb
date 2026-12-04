@@ -1,3 +1,4 @@
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% content_for :page_title, t(".page_title") %>
 
 <div class="flex items-center justify-between mb-4">
@@ -6,33 +7,59 @@
 </div>
 
 <% if @users.any? %>
-  <div class="card bg-base-100 shadow">
+  <% any_pending = @users.any? { |user| !user.confirmed? } %>
+  <div class="card bg-base-100 shadow" data-controller="bulk-selection">
+    <% if any_pending %>
+      <%# Row checkboxes join this form via their form attribute, because forms must not be nested %>
+      <%= form_with url: bulk_confirm_users_path, method: :patch, id: "bulk-confirm-form",
+            class: "sticky top-16 z-20 flex items-center justify-between gap-4 rounded-t-box border-b border-base-300 bg-base-100 px-4 py-3" do %>
+        <span class="text-sm opacity-70"><span data-bulk-selection-target="count">0</span> <%= t(".selected") %></span>
+        <%= submit_tag t(".bulk_confirm"), class: "btn btn-success btn-sm", disabled: true, data: { bulk_selection_target: "submit" } %>
+      <% end %>
+    <% end %>
     <table class="table">
       <thead>
-        <tr><th><%= sort_link("email", t(".table.email")) %></th><th><%= sort_link("role", t(".table.role")) %></th><th><%= sort_link("confirmed", t(".table.confirmed")) %></th><th class="text-right"><%= t(".table.actions") %></th></tr>
+        <tr>
+          <th class="w-8">
+            <% if any_pending %>
+              <%= check_box_tag "select_all", "1", false, class: "checkbox checkbox-sm", aria: { label: t(".select_all") },
+                    data: { bulk_selection_target: "all", action: "bulk-selection#toggleAll" } %>
+            <% end %>
+          </th>
+          <th><%= sort_link("email", t(".table.email")) %></th>
+          <th><%= sort_link("role", t(".table.role")) %></th>
+          <th><%= sort_link("confirmed", t(".table.confirmed")) %></th>
+          <th class="text-right"><%= t(".table.actions") %></th>
+        </tr>
       </thead>
       <tbody>
         <% @users.each do |user| %>
-          <tr>
+          <% pending = !user.confirmed? %>
+          <%# A click anywhere in a pending row selects it %>
+          <%= tag.tr class: ("row-hover cursor-pointer select-none has-checked:bg-base-200" if pending),
+                     data: ({ action: "click->bulk-selection#toggleRow" } if pending) do %>
+            <td>
+              <% if pending %>
+                <%= check_box_tag "user_ids[]", user.id, false, id: "user_ids_#{user.id}", form: "bulk-confirm-form", class: "checkbox checkbox-sm", aria: { label: user.email },
+                      data: { bulk_selection_target: "item", action: "bulk-selection#update" } %>
+              <% end %>
+            </td>
             <td><%= link_to user.email, user_path(user), class: "link link-hover font-medium" %></td>
             <td><span class="badge capitalize <%= role_badge_class(user.role) %>"><%= human_enum_label("user", "role", user.role) %></span></td>
             <td>
-              <% if user.confirmed? %>
-                <span class="badge badge-success badge-sm"><%= t(".confirmed_yes") %></span>
-              <% else %>
+              <% if pending %>
                 <span class="badge badge-warning badge-sm"><%= t(".confirmed_pending") %></span>
+              <% else %>
+                <span class="badge badge-success badge-sm"><%= t(".confirmed_yes") %></span>
               <% end %>
             </td>
             <td class="text-right space-x-2 whitespace-nowrap">
-              <% unless user.confirmed? %>
-                <%= button_to t(".confirm"), confirm_user_path(user), method: :patch, form: { class: "inline" }, class: "btn btn-success btn-outline btn-xs" %>
-              <% end %>
               <%= link_to t(".edit"), edit_user_path(user), class: "btn btn-ghost btn-xs" %>
               <% unless user == current_user %>
                 <%= button_to t(".delete"), user_path(user), method: :delete, form: { class: "inline" }, data: { turbo_confirm: t(".confirm_delete", email: user.email) }, class: "btn btn-error btn-outline btn-xs" %>
               <% end %>
             </td>
-          </tr>
+          <% end %>
         <% end %>
       </tbody>
     </table>

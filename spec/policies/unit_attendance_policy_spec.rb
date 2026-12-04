@@ -9,7 +9,7 @@ RSpec.describe UnitAttendancePolicy do
   let!(:attendance) { create(:unit_attendance, unit: create(:unit, program: create(:program, organization: organization))) }
   let(:user) { build_stubbed(:user) }
 
-  permissions :create?, :update?, :destroy? do
+  permissions :create?, :update?, :destroy?, :bulk_update? do
     it "grant admins" do
       expect(policy_class).to permit(build_stubbed(:user, :admin), attendance)
     end

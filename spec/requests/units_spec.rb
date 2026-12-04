@@ -672,6 +672,78 @@ RSpec.describe "Units" do
       expect(response).to redirect_to(unit_path(unit))
     end
 
+    it "sets one status for all selected attendees" do
+      selected = create_list(:unit_attendance, 2, unit: unit)
+      untouched = create(:unit_attendance, unit: unit)
+
+      patch bulk_update_unit_unit_attendances_path(unit), params: { status: "attended", attendance_ids: selected.map(&:id) }
+
+      aggregate_failures do
+        expect(response).to redirect_to(unit_path(unit))
+        expect(selected.map { |attendance| attendance.reload.status }).to all(eq("attended"))
+        expect(untouched.reload.status).to eq("registered")
+        follow_redirect!
+        expect(flash[:notice]).to eq(I18n.t("unit_attendances.bulk_update.updated", count: 2))
+      end
+    end
+
+    it "asks for a selection when no attendee is selected" do
+      patch bulk_update_unit_unit_attendances_path(unit), params: { status: "attended" }
+
+      aggregate_failures do
+        expect(response).to redirect_to(unit_path(unit))
+        follow_redirect!
+        expect(flash[:alert]).to eq(I18n.t("unit_attendances.bulk_update.none_selected"))
+      end
+    end
+
+    it "ignores attendances of other units" do
+      foreign = create(:unit_attendance, unit: create(:unit, program: program))
+
+      patch bulk_update_unit_unit_attendances_path(unit), params: { status: "cancelled", attendance_ids: [ foreign.id ] }
+
+      expect(foreign.reload.status).to eq("registered")
+    end
+
+    it "changes nothing when one selected attendee cannot get the status" do
+      unscheduled = create(:unit, program: program, starts_at: nil, ends_at: nil, instructor: create(:user, :admin))
+      attendances = create_list(:unit_attendance, 2, unit: unscheduled)
+
+      patch bulk_update_unit_unit_attendances_path(unscheduled), params: { status: "attended", attendance_ids: attendances.map(&:id) }
+
+      aggregate_failures do
+        expect(response).to redirect_to(unit_path(unscheduled))
+        follow_redirect!
+        expect(flash[:alert]).to be_present
+        expect(attendances.map { |attendance| attendance.reload.status }).to all(eq("registered"))
+      end
+    end
+
+    it "lets attendees be selected for a status change on the unit page" do
+      attendance = create(:unit_attendance, unit: unit, user: participant)
+
+      get unit_path(unit)
+
+      aggregate_failures do
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include(bulk_update_unit_unit_attendances_path(unit))
+        expect(response.body).to include(I18n.t("units.show.set_status"))
+        expect(response.body).to include(%(value="#{attendance.id}"))
+      end
+    end
+
+    it "blocks organisers of another organization from changing statuses" do
+      attendance = create(:unit_attendance, unit: unit, user: participant)
+      sign_in_organiser_for(other_organization)
+
+      patch bulk_update_unit_unit_attendances_path(unit), params: { status: "attended", attendance_ids: [ attendance.id ] }
+
+      aggregate_failures do
+        expect(response).to redirect_to(root_path)
+        expect(attendance.reload.status).to eq("registered")
+      end
+    end
+
     it "hides attendees from organisers of another organization" do
       other_participant = create(:user, email: "otherchurch@example.com")
       create(:unit_attendance, :attended, unit: unit, user: other_participant)

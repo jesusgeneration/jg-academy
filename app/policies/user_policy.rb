@@ -3,7 +3,7 @@ class UserPolicy < ApplicationPolicy
     admin? || record == user
   end
 
-  def confirm?
+  def bulk_confirm?
     admin?
   end
 

@@ -281,10 +281,10 @@ RSpec.describe "Admin resources" do
       end
     end
 
-    it "confirms a pending user" do
+    it "confirms the selected pending users" do
       user = create(:user, :unconfirmed)
 
-      patch confirm_user_path(user)
+      patch bulk_confirm_users_path, params: { user_ids: [ user.id ] }
 
       aggregate_failures do
         expect(response).to redirect_to(users_path)
@@ -292,27 +292,28 @@ RSpec.describe "Admin resources" do
       end
     end
 
-    it "reports already confirmed users" do
+    it "asks for a selection when no pending user is selected" do
       user = create(:user)
 
-      patch confirm_user_path(user)
+      patch bulk_confirm_users_path, params: { user_ids: [ user.id ] }
 
       aggregate_failures do
         expect(response).to redirect_to(users_path)
         follow_redirect!
-        expect(flash[:alert]).to include(I18n.t("users.confirm.already_confirmed", email: user.email))
+        expect(flash[:alert]).to eq(I18n.t("users.bulk_confirm.none_selected"))
       end
     end
 
-    it "shows a confirm button for pending users on the index" do
+    it "lets pending users be selected for confirmation on the index" do
       pending_user = create(:user, :unconfirmed)
 
       get users_path
 
       aggregate_failures do
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include(I18n.t("users.index.confirm"))
-        expect(response.body).to include(confirm_user_path(pending_user))
+        expect(response.body).to include(I18n.t("users.index.bulk_confirm"))
+        expect(response.body).to include(bulk_confirm_users_path)
+        expect(response.body).to include(%(value="#{pending_user.id}"))
       end
     end
 
@@ -320,7 +321,7 @@ RSpec.describe "Admin resources" do
       sign_in create(:user)
       pending_user = create(:user, :unconfirmed)
 
-      patch confirm_user_path(pending_user)
+      patch bulk_confirm_users_path, params: { user_ids: [ pending_user.id ] }
 
       aggregate_failures do
         expect(response).to redirect_to(root_path)

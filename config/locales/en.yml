@@ -228,6 +228,11 @@ en:
     formats:
       short: "%d %b %Y, %H:%M"
   unit_attendances:
+    bulk_update:
+      none_selected: Please select at least one participant.
+      updated:
+        one: 1 attendance was updated.
+        other: "%{count} attendances were updated."
     create:
       created: "%{email} was registered for this unit."
     destroy:
@@ -337,7 +342,10 @@ en:
       register: Register
       register_attendee: Register attendee
       remove: Remove
+      select_all: Select all participants
       select_user: Select user
+      selected: selected
+      set_status: 'Set status:'
       starts: Starts
       status:
         past: Past
@@ -351,10 +359,11 @@ en:
     update:
       updated: Unit was successfully updated.
   users:
-    confirm:
-      already_confirmed: "%{email} was already confirmed."
-      confirmed: "%{email} was confirmed."
-      failed: "%{email} could not be confirmed."
+    bulk_confirm:
+      confirmed:
+        one: 1 user was confirmed.
+        other: "%{count} users were confirmed."
+      none_selected: Please select at least one unconfirmed user.
     create:
       created: User was successfully created.
     destroy:
@@ -381,7 +390,7 @@ en:
       role: Role
       update: Update user
     index:
-      confirm: Confirm
+      bulk_confirm: Confirm
       confirm_delete: Delete %{email}?
       confirmed_pending: pending
       confirmed_yes: 'yes'
@@ -390,6 +399,8 @@ en:
       empty: No users yet.
       new: New user
       page_title: Users
+      select_all: Select all pending users
+      selected: selected
       table:
         actions: Actions
         confirmed: Confirmed

@@ -1,3 +1,4 @@
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <nav aria-label="breadcrumbs" class="breadcrumbs mb-2">
   <ul>
     <li><%= link_to t(".breadcrumb_programs"), programs_path %></li>
@@ -100,40 +101,65 @@
         <% end %>
 
         <% if @attendances.any? %>
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th><%= t(".table.user") %></th><th><%= t(".table.status") %></th>
-                <% if @attendee_management %><th class="text-right"><%= t(".table.actions") %></th><% end %>
-              </tr>
-            </thead>
-            <tbody>
-              <% @attendances.each do |attendance| %>
-                <tr>
-                  <td><%= link_to attendance.user.email, user_path(attendance.user), class: "link link-hover" %></td>
-                  <td><span class="badge <%= attendance_status_badge_class(attendance.status) %>"><%= human_enum_label("unit_attendance", "status", attendance.status) %></span></td>
-                  <% if policy(attendance).update? %>
-                    <td class="text-right space-x-1 whitespace-nowrap">
-                      <% (UnitAttendance.statuses.keys - [attendance.status]).each do |status| %>
-                        <%= button_to human_enum_label("unit_attendance", "status", status),
-                              unit_unit_attendance_path(@unit, attendance),
-                              method: :patch,
-                              params: { unit_attendance: { status: status } },
-                              form: { class: "inline" },
-                              class: "btn btn-xs #{'btn-success' if status == 'attended'} #{'btn-outline' unless status == 'attended'}" %>
-                      <% end %>
-                      <%= button_to t(".remove"),
-                            unit_unit_attendance_path(@unit, attendance),
-                            method: :delete,
-                            form: { class: "inline" },
-                            data: { turbo_confirm: t(".confirm_remove_attendance") },
-                            class: "btn btn-error btn-outline btn-xs" %>
-                    </td>
+          <div data-controller="bulk-selection">
+            <% if @attendee_management %>
+              <%# Row checkboxes join this form via their form attribute, because forms must not be nested %>
+              <%= form_with url: bulk_update_unit_unit_attendances_path(@unit), method: :patch, id: "bulk-attendance-form",
+                    class: "sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 bg-base-100 py-2" do %>
+                <span class="text-sm opacity-70"><span data-bulk-selection-target="count">0</span> <%= t(".selected") %></span>
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-sm opacity-70 mr-1"><%= t(".set_status") %></span>
+                  <% UnitAttendance.statuses.each_key do |status| %>
+                    <%= button_tag human_enum_label("unit_attendance", "status", status), name: "status", value: status,
+                          class: "btn btn-xs #{status == "attended" ? "btn-success" : "btn-outline"}", disabled: true,
+                          data: { bulk_selection_target: "submit" } %>
                   <% end %>
-                </tr>
+                </div>
               <% end %>
-            </tbody>
-          </table>
+            <% end %>
+            <table class="table table-sm">
+              <thead>
+                <tr>
+                  <% if @attendee_management %>
+                    <th class="w-8">
+                      <%= check_box_tag "select_all", "1", false, class: "checkbox checkbox-sm", aria: { label: t(".select_all") },
+                            data: { bulk_selection_target: "all", action: "bulk-selection#toggleAll" } %>
+                    </th>
+                  <% end %>
+                  <th><%= t(".table.user") %></th><th><%= t(".table.status") %></th>
+                  <% if @attendee_management %><th class="text-right"><%= t(".table.actions") %></th><% end %>
+                </tr>
+              </thead>
+              <tbody>
+                <% @attendances.each do |attendance| %>
+                  <% manageable = policy(attendance).update? %>
+                  <%# A click anywhere in a manageable row selects it %>
+                  <%= tag.tr class: ("row-hover cursor-pointer select-none has-checked:bg-base-200" if manageable),
+                             data: ({ action: "click->bulk-selection#toggleRow" } if manageable) do %>
+                    <% if manageable %>
+                      <td>
+                        <%= check_box_tag "attendance_ids[]", attendance.id, false, id: "attendance_ids_#{attendance.id}", form: "bulk-attendance-form",
+                              class: "checkbox checkbox-sm", aria: { label: attendance.user.email },
+                              data: { bulk_selection_target: "item", action: "bulk-selection#update" } %>
+                      </td>
+                    <% end %>
+                    <td><%= link_to attendance.user.email, user_path(attendance.user), class: "link link-hover" %></td>
+                    <td><span class="badge <%= attendance_status_badge_class(attendance.status) %>"><%= human_enum_label("unit_attendance", "status", attendance.status) %></span></td>
+                    <% if manageable %>
+                      <td class="text-right whitespace-nowrap">
+                        <%= button_to t(".remove"),
+                              unit_unit_attendance_path(@unit, attendance),
+                              method: :delete,
+                              form: { class: "inline" },
+                              data: { turbo_confirm: t(".confirm_remove_attendance") },
+                              class: "btn btn-error btn-outline btn-xs" %>
+                      </td>
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
         <% else %>
           <p class="opacity-60"><%= t(".no_attendees") %></p>
         <% end %>

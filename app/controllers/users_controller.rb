@@ -1,5 +1,5 @@
 class UsersController < BaseController
-  before_action :set_user, only: %i[show edit update destroy confirm]
+  before_action :set_user, only: %i[show edit update destroy]
   before_action :set_organizations, only: %i[new create edit update]
 
   def index
@@ -68,15 +68,13 @@ class UsersController < BaseController
     end
   end
 
-  def confirm
-    authorize @user
-    if @user.confirmed?
-      redirect_to users_path, alert: t(".already_confirmed", email: @user.email)
-    elsif @user.confirm
-      redirect_to users_path, notice: t(".confirmed", email: @user.email)
-    else
-      redirect_to users_path, alert: t(".failed", email: @user.email)
-    end
+  def bulk_confirm
+    authorize User
+    users = policy_scope(User).where(id: params[:user_ids], confirmed_at: nil).to_a
+    return redirect_back_or_to(users_path, alert: t(".none_selected")) if users.empty?
+
+    confirmed = users.count(&:confirm)
+    redirect_back_or_to users_path, notice: t(".confirmed", count: confirmed)
   end
 
   private

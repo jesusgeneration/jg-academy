@@ -13,14 +13,16 @@ Rails.application.routes.draw do
 
   resources :organizations
   resources :users do
-    patch :confirm, on: :member
+    patch :bulk_confirm, on: :collection
   end
   resources :programs do
     resources :program_attendances, only: %i[create update destroy]
   end
 
   resources :units do
-    resources :unit_attendances, only: %i[create update destroy]
+    resources :unit_attendances, only: %i[create update destroy] do
+      patch :bulk_update, on: :collection
+    end
     resources :unit_coverages, only: %i[create destroy]
     member do
       get :inherit_attendances
