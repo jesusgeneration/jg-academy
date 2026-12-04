@@ -13,7 +13,7 @@ Rails.application.routes.draw do
 
   resources :organizations
   resources :users do
-    patch :confirm, on: :member
+    patch :bulk_confirm, on: :collection
   end
   resources :programs do
     resources :program_attendances, only: %i[create update destroy]

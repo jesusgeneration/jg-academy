@@ -351,10 +351,11 @@ en:
     update:
       updated: Unit was successfully updated.
   users:
-    confirm:
-      already_confirmed: "%{email} was already confirmed."
-      confirmed: "%{email} was confirmed."
-      failed: "%{email} could not be confirmed."
+    bulk_confirm:
+      confirmed:
+        one: 1 user was confirmed.
+        other: "%{count} users were confirmed."
+      none_selected: Please select at least one unconfirmed user.
     create:
       created: User was successfully created.
     destroy:
@@ -381,7 +382,7 @@ en:
       role: Role
       update: Update user
     index:
-      confirm: Confirm
+      bulk_confirm: Confirm
       confirm_delete: Delete %{email}?
       confirmed_pending: pending
       confirmed_yes: 'yes'
@@ -390,6 +391,8 @@ en:
       empty: No users yet.
       new: New user
       page_title: Users
+      select_all: Select all pending users
+      selected: selected
       table:
         actions: Actions
         confirmed: Confirmed
